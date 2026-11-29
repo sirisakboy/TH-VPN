@@ -178,7 +178,18 @@ class SshInjectorEngine(
                 out.flush()
 
                 // Read HTTP 101 / 200 response header before SSH banner if server acts as HTTP/WS proxy
-                consumeHttpUpgradeIfPresent(activeSocket.getInputStream())
+                val input = java.io.PushbackInputStream(activeSocket.getInputStream(), 5)
+                InjectorResponse.read(input, onLog)
+                // Trilead reads from the returned socket, so preserve the exact buffered stream.
+                val bufferedSocket = object : Socket() {
+                    override fun getInputStream(): InputStream = input
+                    override fun getOutputStream(): OutputStream = activeSocket.getOutputStream()
+                    override fun setTcpNoDelay(on: Boolean) { activeSocket.tcpNoDelay = on }
+                    override fun setSoTimeout(timeout: Int) { activeSocket.soTimeout = timeout }
+                    override fun close() { activeSocket.close() }
+                }
+                wrappedSocket = bufferedSocket
+                return bufferedSocket
             }
 
             wrappedSocket = activeSocket
@@ -225,29 +236,6 @@ class SshInjectorEngine(
                 .replace("[crlf]", "\r\n", ignoreCase = true)
                 .replace("[lf]", "\n", ignoreCase = true)
                 .replace("\\r\\n", "\r\n")
-        }
-
-        private fun consumeHttpUpgradeIfPresent(input: InputStream) {
-            // Consume only validated HTTP headers. A direct SSH banner must remain intact.
-            // This routine is called only when an HTTP payload was sent; direct SSH is
-            // rejected here rather than silently losing SSH identification bytes.
-            val header = StringBuilder()
-            while (header.length < 16_384) {
-                val value = input.read()
-                if (value < 0) throw IOException("EOF before injector HTTP response")
-                header.append(value.toChar())
-                if (header.length == 5 && header.toString() != "HTTP/") {
-                    throw IOException("Injector expected HTTP response; select direct SSH for a plain SSH endpoint")
-                }
-                if (header.endsWith("\r\n\r\n")) {
-                    val status = header.lineSequence().first()
-                    val code = status.split(' ').getOrNull(1)?.toIntOrNull()
-                    if (code != 101 && code != 200) throw IOException("Injector rejected: $status")
-                    onLog("Payload response: $status")
-                    return
-                }
-            }
-            throw IOException("Injector HTTP response header too large")
         }
 
         override fun close() {
