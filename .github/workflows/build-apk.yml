@@ -32,9 +32,6 @@ jobs:
     name: 🚀 Build TH-VPN APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      OAUTH_SIGNING_SHA1: ${{ vars.OAUTH_SIGNING_SHA1 }}
-      OAUTH_SIGNING_SHA256: ${{ vars.OAUTH_SIGNING_SHA256 }}
 
     steps:
       - name: 📥 Checkout Source Code
@@ -56,16 +53,6 @@ jobs:
 
       - name: 🛠️ Ensure Gradle Wrapper is Executable
         run: chmod +x gradlew
-
-      - name: Configure optional Firebase project
-        env:
-          FIREBASE_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -n "$FIREBASE_JSON" ]; then
-            printf '%s' "$FIREBASE_JSON" > app/google-services.json
-          else
-            echo "Firebase configuration absent: building local VPN mode (Drive OAuth is separate)."
-          fi
 
       - name: Configure signing (secrets only)
         id: signing
@@ -89,7 +76,7 @@ jobs:
             echo "::error::Tagged releases require permanent signing secrets."
             exit 1
           else
-            echo "::warning::Development signing only; OAuth certificate binding and upgrade compatibility are not guaranteed."
+            echo "::warning::Development signing only; Update compatibility with previously installed APKs is not guaranteed."
             echo "permanent=false" >> "$GITHUB_OUTPUT"
           fi
           # Debug tests and development artifacts use an ephemeral key, never a key stored in Git.
@@ -100,7 +87,7 @@ jobs:
       - name: Unit tests (route retry, cancellation and report privacy)
         run: |
           set -o pipefail
-          ./gradlew testDebugUnitTest --no-configuration-cache 2>&1 | tee gradle_build.log
+          ./gradlew verifyNoGoogleServices testDebugUnitTest --no-configuration-cache 2>&1 | tee gradle_build.log
 
       - name: 📦 Build Android APK (${{ github.event.inputs.build_type || 'release' }})
         run: |

@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "H25 VPN"
+rootProject.name = "Arena VPN"
 include(":app")

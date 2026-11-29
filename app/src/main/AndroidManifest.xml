@@ -26,10 +26,10 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.H25VPN">
+        android:theme="@style/Theme.ArenaVPN">
 
         <activity
-            android:name="com.example.h25vpn.MainActivity"
+            android:name="com.arenavpn.android.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -39,7 +39,7 @@
         </activity>
 
         <service
-            android:name="com.example.h25vpn.service.H25VpnService"
+            android:name="com.arenavpn.android.service.ArenaVpnService"
             android:permission="android.permission.BIND_VPN_SERVICE"
             android:exported="false"
             android:foregroundServiceType="specialUse">
@@ -52,7 +52,7 @@
         </service>
 
         <service
-            android:name="com.example.h25vpn.service.ProxyTetherService"
+            android:name="com.arenavpn.android.service.ProxyTetherService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property

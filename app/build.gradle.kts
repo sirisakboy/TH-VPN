@@ -3,26 +3,18 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.google.services) apply false
 }
 
-// Local-only VPN remains usable without a Firebase project. Never fabricate project credentials.
-val firebaseConfigured = file("google-services.json").isFile
-if (firebaseConfigured) apply(plugin = "com.google.gms.google-services")
-
 android {
-    namespace = "com.example.h25vpn"
+    namespace = "com.arenavpn.android"
     compileSdk = 36
 
     defaultConfig {
         applicationId = "com.aistudio.h25vpn.bxtkp"
         minSdk = 24
         targetSdk = 36
-        buildConfigField("boolean", "FIREBASE_CONFIGURED", firebaseConfigured.toString())
-        buildConfigField("String", "OAUTH_SIGNING_SHA1", "\"${System.getenv("OAUTH_SIGNING_SHA1") ?: ""}\"")
-        buildConfigField("String", "OAUTH_SIGNING_SHA256", "\"${System.getenv("OAUTH_SIGNING_SHA256") ?: ""}\"")
-        versionCode = 21
-        versionName = "1.0.0"
+        versionCode = 22
+        versionName = "2.0.0-local"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -119,14 +111,19 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.1")
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth)
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services)
-    implementation(libs.googleid)
-    implementation(libs.play.services.auth)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+// Enforce the device requirement in CI, including transitive runtime dependencies.
+tasks.register("verifyNoGoogleServices") {
+    doLast {
+        val forbidden = configurations.getByName("releaseRuntimeClasspath").resolvedConfiguration.resolvedArtifacts.filter {
+            val group = it.moduleVersion.id.group
+            group.startsWith("com.google.android.gms") || group.startsWith("com.google.firebase") ||
+                group.startsWith("com.google.android.libraries.identity") || group.startsWith("com.google.android.datatransport")
+        }
+        check(forbidden.isEmpty()) { "Play Services/Firebase dependency is forbidden: ${forbidden.map { it.moduleVersion.id }}" }
+    }
 }
