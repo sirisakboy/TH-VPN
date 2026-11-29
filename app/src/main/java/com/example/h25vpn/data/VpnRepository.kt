@@ -118,12 +118,14 @@ object VpnRepository {
     fun pairingPlan(selected: VpnServer, tweak: CarrierTweak): List<CarrierPairing.Attempt> {
         val prefix = "pair_${_pairingSim.value}_${tweak.id}_"
         return CarrierPairing.plan(selected, servers.value, tweak,
-            prefs?.getString(prefix + "server", null), prefs?.getString(prefix + "host", null))
+            prefs?.getString(prefix + "server", null), prefs?.getString(prefix + "host", null),
+            prefs?.getString(prefix + "ws_host", null) ?: prefs?.getString(prefix + "host", null))
     }
     fun rememberPairing(sim: String, attempt: CarrierPairing.Attempt) {
         val prefix = "pair_${sim}_${attempt.tweak.id}_"
         prefs?.edit()?.putString(prefix + "server", attempt.server.id)
-            ?.putString(prefix + "host", attempt.tweak.bugHostSni)?.apply()
+            ?.putString(prefix + "host", attempt.tweak.bugHostSni)
+            ?.putString(prefix + "ws_host", attempt.tweak.wsHostHeader)?.apply()
         _selectedTweak.value = attempt.tweak
     }
 

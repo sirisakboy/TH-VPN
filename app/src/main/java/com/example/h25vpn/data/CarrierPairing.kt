@@ -26,7 +26,7 @@ object CarrierPairing {
     }
 
     fun plan(selected: VpnServer, servers: List<VpnServer>, base: CarrierTweak,
-             rememberedServerId: String? = null, rememberedHost: String? = null): List<Attempt> {
+             rememberedServerId: String? = null, rememberedHost: String? = null, rememberedWsHost: String? = rememberedHost): List<Attempt> {
         val hosts = CarrierHostCatalog.hosts(base.id)
         if (hosts.isEmpty()) return emptyList()
         val nodes = (listOf(selected) + servers).filter(::supports).filterNot {
@@ -35,10 +35,6 @@ object CarrierPairing {
         }.distinctBy(TunnelRoutes::identity).take(MAX_SERVERS)
         if (nodes.isEmpty()) return emptyList()
         val result = mutableListOf<Attempt>()
-        nodes.find { it.id == rememberedServerId }?.let { node ->
-            // Cached hosts must still be in the reviewed catalog. Always reverify speed.
-            if (rememberedHost in hosts) result += Attempt(node, withExactHost(base, rememberedHost!!))
-        }
         // Retain old-file Host/SNI combinations as baseline attempts before trying exact screenshot hosts.
         nodes.forEach { result += Attempt(it, base) }
         if (base.id == "true-id") {
@@ -49,6 +45,12 @@ object CarrierPairing {
         // Cover every exact hostname and every node before filling the remaining finite budget.
         hosts.forEachIndexed { index, host -> result += Attempt(nodes[index % nodes.size], withExactHost(base, host)) }
         hosts.forEach { host -> nodes.forEach { result += Attempt(it, withExactHost(base, host)) } }
-        return result.distinctBy { it.key }.take(MAX_ATTEMPTS)
+        val planned = result.distinctBy { it.key }
+        // Restore an exact reviewed pair, including mixed SNI/Host from legacy files.
+        val remembered = planned.firstOrNull {
+            it.server.id == rememberedServerId && it.tweak.bugHostSni == rememberedHost &&
+                it.tweak.wsHostHeader == rememberedWsHost
+        }
+        return (listOfNotNull(remembered) + planned).distinctBy { it.key }.take(MAX_ATTEMPTS)
     }
 }

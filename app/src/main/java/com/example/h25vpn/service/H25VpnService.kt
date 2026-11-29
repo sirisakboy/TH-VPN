@@ -189,13 +189,13 @@ class H25VpnService : VpnService() {
                             getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager)
                         repo.addLog(LogLevel.INFO, "AUTO-ROUTE",
                             "Route ${index + 1}/${candidates.size}: %.2f Mbps (1 MiB HTTPS through tunnel)".format(result.mbps))
-                        ConnectionReports.record(if (result.passed) "route_probe_passed" else "route_probe_slow", if (pairing) candidate.reportServer else server, result.mbps)
                         if (pairing) {
                             val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
                             val caps = cm.getNetworkCapabilities(cm.activeNetwork)
                             check(caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true &&
                                 !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) { "Mobile-data context changed or cannot be verified; not saving a SIM pairing" }
                         }
+                        ConnectionReports.record(if (result.passed) "route_probe_passed" else "route_probe_slow", if (pairing) candidate.reportServer else server, result.mbps)
                         check(result.passed) { "Download did not exceed 1 Mbps" }
                         currentCoroutineContext().ensureActive()
                         verifyingRoute = false

@@ -44,6 +44,12 @@ class CarrierPairingTest {
         assertFalse(TunnelRoutes.passes(1024, 1))
     }
 
+    @Test fun cachePreservesMixedLegacySniAndHostExactly() {
+        val plan = CarrierPairing.plan(server, listOf(server), tweak, "s", "trueid.net", "cms.dmpcdn.com")
+        assertEquals("trueid.net", plan.first().tweak.bugHostSni)
+        assertEquals("cms.dmpcdn.com", plan.first().tweak.wsHostHeader)
+    }
+
     @Test fun excludesRealityAndUnknownPortGuesses() {
         val reality = server.copy(tlsMode = "reality")
         assertTrue(CarrierPairing.plan(reality, listOf(reality), tweak).isEmpty())
