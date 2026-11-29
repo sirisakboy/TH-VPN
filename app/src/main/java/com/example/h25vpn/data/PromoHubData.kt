@@ -25,59 +25,44 @@ object PromoHubData {
             externalUrl = "http://connect-vpn.net/link/VPN/AIS.html"
         ),
         SimPromoItem(
-            id = "promo-true-edu",
-            carrier = "TrueMove",
-            title = "True เรียนฟรี / VDO (แรงสุด แนะนำ!)",
-            priceText = "53 บ. / 30 วัน",
-            speedText = "ความเร็วสูงสุดไม่เกิน 10 Mbps ไม่ลดสปีด",
-            ussdCode = "*900*1347#",
-            steps = listOf(
-                "1. เติมเงินให้พอกับค่าแพ็กเกจ (53 บาท รวมภาษี)",
-                "2. กดรหัส *900*1347# แล้วโทรออก รอรับ SMS ยืนยัน",
-                "3. เลือกโปรไฟล์ 'True เรียนฟรี / VDO' ในแอป TH-VPN แล้วกดเชื่อมต่อ"
-            ),
-            note = "เป็นโปรยอดฮิตของสายฟรีเน็ตทรู ความเร็วเสถียรดู YouTube 1080p สบาย",
-            tweakIdToApply = "true-vdo-edu",
-            externalUrl = "http://connect-vpn.net/link/VPN/TRUE.html"
+            id = "promo-true-twitter", carrier = "TrueMove",
+            title = "True Twitter / X (ข้อมูลผู้ใช้ ยังไม่ยืนยันกับค่าย)",
+            priceText = "1 วัน 6 บ. | 7 วัน 21 บ. | 30 วัน 54 บ. (ผู้ใช้แจ้ง)",
+            speedText = "สิทธิ์เฉพาะแอปตามแพ็กเกจ ไม่รับรองความเร็ว VPN",
+            steps = listOf("ตรวจราคา/สิทธิ์ในแอป True และรอ SMS ยืนยันก่อนใช้", "เลือก True Twitter และเปิดจับคู่ Host/SNI หากต้องการทดสอบ"),
+            note = "ไม่ใช้รหัสสมัครเก่าที่อาจหมดอายุ; WhatsApp กับ Twitter เป็นคนละโปรไฟล์",
+            tweakIdToApply = "true-twitter", externalUrl = "https://www.true.th"
         ),
         SimPromoItem(
-            id = "promo-true-viber",
-            carrier = "TrueMove",
-            title = "True โปร Viber ไม่ลดสปีด (1 / 7 / 30 วัน)",
-            priceText = "6 บ. (1วัน) | 21 บ. (7วัน) | 53 บ. (30วัน)",
-            speedText = "ความเร็วไม่เกิน 4 Mbps ไม่อั้น",
-            ussdCode = "*900*3809#",
-            steps = listOf(
-                "• ราย 1 วัน (6 บ.): กด *900*3912#",
-                "• ราย 7 วัน (21 บ.): กด *900*3913#",
-                "• ราย 30 วัน (53 บ.): กด *900*3809#",
-                "หลังได้ SMS ยืนยัน เลือกโปรไฟล์ 'TrueMove โปร Viber' ในแอปแล้วเชื่อมต่อ"
-            ),
-            tweakIdToApply = "true-viber",
-            externalUrl = "http://connect-vpn.net/link/VPN/TRUE.html"
+            id = "promo-true-whatsapp", carrier = "TrueMove",
+            title = "True WhatsApp (ข้อมูลผู้ใช้ ยังไม่ยืนยันกับค่าย)",
+            priceText = "1 วัน 6 บ. | 7 วัน 21 บ. | 30 วัน 54 บ. (ผู้ใช้แจ้ง)",
+            speedText = "ตรวจเงื่อนไขเฉพาะแอปกับค่าย",
+            steps = listOf("ตรวจรายการแพ็กเกจที่เบอร์ของคุณสมัครได้ในแอป True", "รอ SMS ยืนยัน แล้วเลือกโปรไฟล์ True WhatsApp"),
+            note = "ไม่ใช่โปร Viber และไม่มีรหัส USSD ที่ยืนยันในแอปนี้",
+            tweakIdToApply = "true-whatsapp", externalUrl = "https://www.true.th"
         ),
         SimPromoItem(
-            id = "promo-true-twitter",
-            carrier = "TrueMove",
-            title = "True โปร Twitter / X ไม่อั้น (1 / 7 / 30 วัน)",
-            priceText = "6 บ. (1วัน) | 21 บ. (7วัน) | 53 บ. (30วัน)",
-            speedText = "ความเร็วไม่เกิน 4 Mbps ไม่อั้น",
-            ussdCode = "*900*3509#",
-            steps = listOf(
-                "• ราย 1 วัน (6 บ.): กด *900*3507#",
-                "• ราย 7 วัน (21 บ.): กด *900*3508#",
-                "• ราย 30 วัน (53 บ.): กด *900*3509#",
-                "หลังได้ SMS ยืนยัน เลือกโปรไฟล์ 'TrueMove โปร Twitter' ในแอปแล้วเชื่อมต่อ"
-            ),
-            tweakIdToApply = "true-twitter",
-            externalUrl = "http://connect-vpn.net/link/VPN/TRUE.html"
+            id = "promo-true-64k", carrier = "TrueMove",
+            title = "True กันรั่ว 64 Kbps (ข้อมูลผู้ใช้)", priceText = "10 บ./เดือน (ผู้ใช้แจ้ง ยังไม่ยืนยัน)",
+            speedText = "64 Kbps ไม่เท่ากับ 1 Mbps; การจับคู่ไม่ได้รับประกันเพิ่มความเร็ว",
+            steps = listOf("ตรวจชื่อโปร ราคา และเงื่อนไขจากแอปค่ายหรือ SMS ของเบอร์จริง", "เลือก True กันรั่ว 64 Kbps แล้วทดสอบผ่านดาต้าซิม ไม่ใช้ Wi-Fi"),
+            note = "แพ็กเกจซิมไม่ใช่ username/password ของ VPN; ต้องมีบัญชีเซิร์ฟเวอร์ที่ยังใช้ได้",
+            tweakIdToApply = "true-64k", externalUrl = "https://www.true.th"
+        ),
+        SimPromoItem(
+            id = "promo-true-id", carrier = "TrueMove", title = "TrueID • Host ตรงตามภาพผู้ใช้",
+            priceText = "ตรวจสิทธิ์/ราคาที่เบอร์จริง", speedText = "ทดลองเท่านั้น ไม่รับรองเน็ตฟรี",
+            steps = listOf("ตรวจแพ็กเกจ TrueID ที่เปิดอยู่", "เริ่มด้วย www.trueid.net; trueid.net เป็นคนละรายการ", "เปิดจับคู่ในตั้งค่า เลือกป้าย SIM ที่เปิดดาต้าอยู่ และปิด Wi-Fi"),
+            note = "รายการลิงก์ที่รองรับไม่ใช่หลักฐานว่าเป็นช่องทาง VPN หรือโปร NoPro",
+            tweakIdToApply = "true-id", externalUrl = "https://www.trueid.net"
         ),
         SimPromoItem(
             id = "promo-true-nopro",
             carrier = "TrueMove",
-            title = "True โนโปร (ซิมเปล่า ฟรีวันละ 1 GB)",
-            priceText = "ฟรี 0 บาท (ไม่ต้องสมัครโปร)",
-            speedText = "ฟรีโควตาประมาณ 1 GB / วัน",
+            title = "True NoPro (ทดลอง ยังไม่ยืนยันสิทธิ์ฟรี)",
+            priceText = "ตรวจค่าบริการกับค่ายก่อนทดสอบ",
+            speedText = "ไม่มีหลักฐานรับรองโควตาฟรีหรือความเร็ว",
             steps = listOf(
                 "1. ใช้ซิมทรูเติมเงินที่มีวันใช้งานเหลือ แต่ห้ามมีเงินค้างในซิม (ป้องกันเน็ตรั่ว)",
                 "2. เลือกโปรไฟล์ 'True โนโปร' ในแอป TH-VPN แล้วกดเชื่อมต่อ"

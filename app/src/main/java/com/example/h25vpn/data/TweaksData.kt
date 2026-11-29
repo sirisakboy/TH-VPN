@@ -49,15 +49,29 @@ object TweaksData {
             customPayload = "GET / HTTP/1.1[crlf]Host: www.trueplookpanya.com[crlf]X-Online-Host: dltv.ac.th[crlf]Upgrade: websocket[crlf]Connection: Upgrade[crlf][crlf]"
         ),
         CarrierTweak(
+            id = "true-64k", name = "True กันรั่ว 64 Kbps (ข้อมูลผู้ใช้)", carrier = "TrueMove",
+            description = "ผู้ใช้แจ้ง 10 บาท/เดือน ไม่ใช่แพ็กเกจรับรองความเร็ว 1 Mbps",
+            promoHint = "ตรวจสิทธิ์และราคากับค่ายก่อนสมัคร; Host ที่ทดลองไม่ใช่สิทธิ์ฟรีที่ยืนยันแล้ว",
+            protocol = TunnelProtocol.WEBSOCKET,
+            bugHostSni = "www.trueid.net", wsHostHeader = "www.trueid.net"
+        ),
+        CarrierTweak(
+            id = "true-whatsapp", name = "True WhatsApp (ข้อมูลผู้ใช้)", carrier = "TrueMove",
+            description = "ผู้ใช้แจ้ง 1 วัน 6บ. / 7 วัน 21บ. / 30 วัน 54บ. ยังไม่ยืนยันกับค่าย",
+            promoHint = "WhatsApp ไม่ใช่ Viber; ต้องใช้บัญชี VPN ที่ยังใช้ได้แยกต่างหาก",
+            protocol = TunnelProtocol.SSH_SSL,
+            bugHostSni = "www.whatsapp.com", wsHostHeader = "www.whatsapp.com"
+        ),
+        CarrierTweak(
             id = "true-id",
             name = "TrueMove H ทรูไอดี (TrueID Unlimited)",
             carrier = "TrueMove",
-            description = "เจาะแบนด์วิดท์ดูหนัง TrueID ฟรีเป็นเน็ตทั่วไป",
+            description = "ทดลองจับคู่ Host/SNI แบบตรงตัวจากภาพผู้ใช้ ต้องทดสอบกับซิมจริง",
             promoHint = "ใช้กับซิมที่มีแพ็กเกจดู TrueID ฟรี",
             protocol = TunnelProtocol.SSH_SSL,
-            bugHostSni = "trueid.net",
-            wsHostHeader = "cms.dmpcdn.com",
-            customPayload = "GET / HTTP/1.1[crlf]Host: cms.dmpcdn.com[crlf]X-Online-Host: trueid.net[crlf]Upgrade: websocket[crlf]Connection: Upgrade[crlf][crlf]"
+            bugHostSni = "www.trueid.net",
+            wsHostHeader = "www.trueid.net",
+            customPayload = "GET / HTTP/1.1[crlf]Host: www.trueid.net[crlf]X-Online-Host: www.trueid.net[crlf]Upgrade: websocket[crlf]Connection: Upgrade[crlf][crlf]"
         ),
         CarrierTweak(
             id = "true-viber",
@@ -73,11 +87,10 @@ object TweaksData {
         ),
         CarrierTweak(
             id = "true-twitter",
-            name = "TrueMove โปร Twitter / X (*900*3509#)",
+            name = "TrueMove โปร Twitter / X (ข้อมูลผู้ใช้)",
             carrier = "TrueMove",
-            description = "ทะลุโปร Twitter 6บ./21บ./53บ. ใช้งานได้ทุกแอป",
-            promoHint = "1วัน *900*3507# | 7วัน *900*3508# | 30วัน *900*3509#",
-            ussdCode = "*900*3509#",
+            description = "ทะลุโปร Twitter 6บ./21บ./54บ. ตามข้อมูลผู้ใช้ ยังไม่ยืนยันสิทธิ์",
+            promoHint = "ผู้ใช้แจ้ง: 1 วัน 6บ. / 7 วัน 21บ. / 30 วัน 54บ.; ตรวจในแอปค่ายก่อนสมัคร",
             protocol = TunnelProtocol.SSH_SSL,
             bugHostSni = "abs.twimg.com",
             wsHostHeader = "twitter.com",
@@ -85,10 +98,10 @@ object TweaksData {
         ),
         CarrierTweak(
             id = "true-nopro",
-            name = "True โนโปร (ซิมเปล่า ฟรี 1GB/วัน)",
+            name = "True NoPro (ทดลอง ไม่รับรองโควตาฟรี)",
             carrier = "TrueMove",
             description = "ไม่ต้องสมัครโปรเสริม ซิมทรูเติมเงินไม่มีเงินในซิม",
-            promoHint = "ซิมเปล่าห้ามมีเงินรั่ว (โควตาประมาณ 1GB/วัน)",
+            promoHint = "ไม่มีหลักฐานรับรองเน็ตฟรี ตรวจค่าบริการและแพ็กเกจก่อนทดสอบ",
             protocol = TunnelProtocol.WEBSOCKET,
             bugHostSni = "iservice.truecorp.co.th",
             wsHostHeader = "iservice.truecorp.co.th",

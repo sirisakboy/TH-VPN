@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.NetworkCapabilities
 import android.net.ConnectivityManager
 import android.net.TrafficStats
 import android.net.VpnService
@@ -15,6 +16,8 @@ import android.os.Process
 import androidx.core.app.NotificationCompat
 import com.example.h25vpn.MainActivity
 import com.example.h25vpn.data.ConnectionReports
+import com.example.h25vpn.data.CarrierPairing
+import com.example.h25vpn.data.CarrierHostCatalog
 import com.example.h25vpn.data.CarrierTweak
 import com.example.h25vpn.data.ConnectionState
 import com.example.h25vpn.data.LogLevel
@@ -127,24 +130,46 @@ class H25VpnService : VpnService() {
         speedProbe.cancel()
         val repo = VpnRepository
         val selected = repo.selectedServer.value
-        val tweak = repo.selectedTweak.value
-        val scan = repo.autoRouteScan.value
-        val candidates = if (scan) TunnelRoutes.candidates(selected, repo.servers.value) else listOf(selected)
+        val requestedTweak = repo.selectedTweak.value
+        val pairing = repo.carrierPairingEnabled.value && CarrierHostCatalog.hosts(requestedTweak.id).isNotEmpty()
+        val pairingSim = repo.pairingSim.value
+        val scan = repo.autoRouteScan.value || pairing
+        val candidates = if (pairing) repo.pairingPlan(selected, requestedTweak) else
+            (if (scan) TunnelRoutes.candidates(selected, repo.servers.value) else listOf(selected))
+                .map { CarrierPairing.Attempt(it, requestedTweak) }
         connectJob = serviceScope.launch {
             previous?.join()
             if (run != generation) return@launch
             try {
                 Tun2SocksBridge.ensureXrayAssetsExtracted(applicationContext)
                 ensureNativeEnginesLoaded(applicationContext) { repo.addLog(LogLevel.INFO, "CORE", it) }
-                val winner = RouteScanRunner.firstPassing(candidates, attempt = { server, index ->
+                if (pairing) {
+                    check(candidates.isNotEmpty()) { "No compatible WS/TLS/SSH config; import a working account first" }
+                    teardownEnginesOnly()
+                    val connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+                    check(withTimeoutOrNull(3000) {
+                        while (true) {
+                            val caps = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+                            if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true &&
+                                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) break
+                            delay(200)
+                        }
+                        true
+                    } == true) { "Pairing requires mobile data. Turn Wi-Fi off and choose the intended data SIM in Android settings" }
+                    repo.addLog(LogLevel.WARN, "PAIRING", "Manual SIM label $pairingSim; ${candidates.size} attempts max, up to ${candidates.size} MiB + overhead. No SIM entitlement/zero-rating is inferred.")
+                }
+                val winner = RouteScanRunner.firstPassing(candidates, attempt = { candidate, index ->
+                    val server = candidate.server
+                    val tweak = candidate.tweak
                     currentCoroutineContext().ensureActive()
                     teardownEnginesOnly()
                     verifyingRoute = scan
                     repo.setEngineState(ConnectionState.CONNECTING)
                     repo.selectAttemptServer(server)
-                    ConnectionReports.record("route_attempt_started", server)
+                    ConnectionReports.record("route_attempt_started", if (pairing) candidate.reportServer else server)
                     val label = "${index + 1}/${candidates.size} ${server.name} (${server.host}:${server.port})"
                     repo.addLog(LogLevel.INFO, "AUTO-ROUTE", "Trying $label")
+                    if (pairing) repo.addLog(LogLevel.INFO, "PAIRING", "Exact SNI=${tweak.bugHostSni} Host=${tweak.wsHostHeader}; configured port=${server.port}")
                     updateNotification("Trying route ${index + 1}/${candidates.size}")
                     var assignedIp = "26.26.26.1"
                     when (server.protocol) {
@@ -164,25 +189,32 @@ class H25VpnService : VpnService() {
                             getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager)
                         repo.addLog(LogLevel.INFO, "AUTO-ROUTE",
                             "Route ${index + 1}/${candidates.size}: %.2f Mbps (1 MiB HTTPS through tunnel)".format(result.mbps))
-                        ConnectionReports.record(if (result.passed) "route_probe_passed" else "route_probe_slow", server, result.mbps)
+                        ConnectionReports.record(if (result.passed) "route_probe_passed" else "route_probe_slow", if (pairing) candidate.reportServer else server, result.mbps)
+                        if (pairing) {
+                            val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+                            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+                            check(caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true &&
+                                !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) { "Mobile-data context changed or cannot be verified; not saving a SIM pairing" }
+                        }
                         check(result.passed) { "Download did not exceed 1 Mbps" }
                         currentCoroutineContext().ensureActive()
                         verifyingRoute = false
                         repo.onTunnelEstablished(assignedIp)
                         repo.rememberVerifiedRoute()
+                        if (pairing) repo.rememberPairing(pairingSim, candidate)
                         updateNotification("Verified >1 Mbps: ${server.name}")
                         startRealTrafficTelemetry(useXrayStats = v2rayPoint != null)
                         repo.addLog(LogLevel.SUCCESS, "AUTO-ROUTE", "Verified route ${index + 1}/${candidates.size}; keeping this tunnel")
                     }
-                }, failed = { server, index, e ->
-                    ConnectionReports.record("route_attempt_failed", server)
+                }, failed = { candidate, index, e ->
+                    ConnectionReports.record("route_attempt_failed", if (pairing) candidate.reportServer else candidate.server)
                     repo.addLog(LogLevel.WARN, "AUTO-ROUTE", "Route ${index + 1}/${candidates.size} failed: ${e.message}")
                     teardownEnginesOnly()
                     if (!scan) throw e
                 })
                 if (winner != null) return@launch
                 ConnectionReports.record("scan_exhausted")
-                error("Tried ${candidates.size} distinct routes; none passed >1 Mbps. Refresh/import profiles and retry.")
+                error("Tried ${candidates.size} distinct routes; none passed >1 Mbps within this bounded plan. Refresh/import accounts or change the selected server and retry.")
             } catch (e: CancellationException) {
                 // Stop/new connect owns teardown. Never let a cancelled attempt publish success/error.
                 throw e

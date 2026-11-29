@@ -102,6 +102,31 @@ object VpnRepository {
         prefs?.edit()?.putString(KEY_SELECTED_SERVER_ID, _selectedServer.value.id)?.apply()
     }
 
+    private val _carrierPairingEnabled = MutableStateFlow(false)
+    val carrierPairingEnabled = _carrierPairingEnabled.asStateFlow()
+    private val _pairingSim = MutableStateFlow("slot-1")
+    val pairingSim = _pairingSim.asStateFlow()
+    fun setCarrierPairingEnabled(enabled: Boolean) {
+        _carrierPairingEnabled.value = enabled
+        prefs?.edit()?.putBoolean("carrier_pairing", enabled)?.apply()
+    }
+    fun setPairingSim(label: String) {
+        require(label in listOf("slot-1", "slot-2", "esim"))
+        _pairingSim.value = label
+        prefs?.edit()?.putString("pairing_sim", label)?.apply()
+    }
+    fun pairingPlan(selected: VpnServer, tweak: CarrierTweak): List<CarrierPairing.Attempt> {
+        val prefix = "pair_${_pairingSim.value}_${tweak.id}_"
+        return CarrierPairing.plan(selected, servers.value, tweak,
+            prefs?.getString(prefix + "server", null), prefs?.getString(prefix + "host", null))
+    }
+    fun rememberPairing(sim: String, attempt: CarrierPairing.Attempt) {
+        val prefix = "pair_${sim}_${attempt.tweak.id}_"
+        prefs?.edit()?.putString(prefix + "server", attempt.server.id)
+            ?.putString(prefix + "host", attempt.tweak.bugHostSni)?.apply()
+        _selectedTweak.value = attempt.tweak
+    }
+
     private val _autoReconnect = MutableStateFlow(true)
     val autoReconnect: StateFlow<Boolean> = _autoReconnect.asStateFlow()
 
@@ -172,6 +197,8 @@ object VpnRepository {
         }
         _killSwitch.value = sp.getBoolean(KEY_KILL_SWITCH, true)
         _autoRouteScan.value = sp.getBoolean(KEY_AUTO_ROUTE_SCAN, true)
+        _carrierPairingEnabled.value = sp.getBoolean("carrier_pairing", false)
+        _pairingSim.value = sp.getString("pairing_sim", "slot-1")?.takeIf { it in listOf("slot-1", "slot-2", "esim") } ?: "slot-1"
         _autoReconnect.value = sp.getBoolean(KEY_AUTO_RECONNECT, true)
         _mtuSetting.value = sp.getInt("mtu_setting", 1500)
         _udpForwarding.value = sp.getBoolean("udp_forwarding", true)
