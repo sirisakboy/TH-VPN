@@ -18,6 +18,20 @@ class CarrierPairingTest {
         assertEquals("trueid.net", tls.getString("serverName"))
     }
 
+    @Test fun whatsappScreenshotCatalogIsExactAndSeparateFromTrueId() {
+        val expected = listOf("api.whatsapp.com", "b.whatsapp.com", "www.whatsapp.com",
+            "event.whatsapp.com", "call.whatsapp.com", "wa.me", "v.whatsapp.com",
+            "whatsapp.com", "chat.whatsapp.com")
+        assertEquals(expected, CarrierHostCatalog.hosts("true-whatsapp"))
+        val whatsapp = tweak.copy(id = "true-whatsapp", bugHostSni = "www.whatsapp.com",
+            wsHostHeader = "www.whatsapp.com", customPayload = "")
+        val plan = CarrierPairing.plan(server, listOf(server), whatsapp)
+        assertTrue(plan.map { it.tweak.bugHostSni }.containsAll(expected))
+        assertTrue(plan.all { it.tweak.bugHostSni in expected && it.tweak.wsHostHeader in expected })
+        assertFalse(plan.any { it.tweak.bugHostSni.contains("trueid") })
+        assertTrue(plan.all { it.server.uuid == server.uuid && it.server.port == server.port })
+    }
+
     @Test fun screenshotCatalogPreservesWwwAsADistinctExactHostname() {
         assertEquals(29, CarrierHostCatalog.trueIdScreenshotHosts.size)
         assertEquals(29, CarrierHostCatalog.trueIdScreenshotHosts.distinct().size)

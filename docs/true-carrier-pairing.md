@@ -29,3 +29,15 @@ Successful pairs store only server ID and exact candidate host in app-private pr
 `CarrierPairingTest` covers screenshot spelling/uniqueness, preserving www and non-www, simultaneous legacy payload replacement without duplicate www, bounded coverage, remembered-pair ordering, Reality exclusion, unchanged account/port/path, rejecting header injection and unreviewed cached hosts, exact Xray TLS/WS output, and separate WhatsApp/Twitter user-reported prices without invented USSD.
 
 Device validation remains required: each real eligible SIM/package, Wi-Fi disabled, wrong/manual SIM label, network switching, stale accounts, endpoint blocking, cancellation mid-attempt, and observed billing/quotas. Tests on a build server cannot confirm live True carrier entitlements.
+
+## WhatsApp screenshot evidence
+The user supplied `Screenshot_2026-11-29-08-51-37-75.jpg`, showing exactly nine supported links:
+`api.whatsapp.com`, `b.whatsapp.com`, `www.whatsapp.com`, `event.whatsapp.com`,
+`call.whatsapp.com`, `wa.me`, `v.whatsapp.com`, `whatsapp.com`, `chat.whatsapp.com`.
+The WhatsApp pairing catalog now preserves those exact entries separately from TrueID;
+`web.whatsapp.com` was removed because it was not in this screenshot.
+This is evidence of the displayed link catalog only, not server TLS compatibility,
+carrier zero-rating, or the other app's actual tunnel configuration.
+The user reports the other app works with their WhatsApp daily package at roughly
+4–15 Mbps; this has not been independently measured. Their SMS states 5 THB/day,
+while the other app's instructions state 6 THB/day. Do not infer tax or enrollment codes.
