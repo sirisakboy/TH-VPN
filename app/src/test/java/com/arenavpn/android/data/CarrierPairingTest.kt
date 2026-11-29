@@ -10,6 +10,14 @@ class CarrierPairingTest {
     private val tweak = CarrierTweak("true-id", "TrueID", "TrueMove", "", bugHostSni = "trueid.net", wsHostHeader = "cms.dmpcdn.com",
         customPayload = "GET / HTTP/1.1[crlf]Host: cms.dmpcdn.com[crlf]X-Online-Host: trueid.net[crlf][crlf]")
 
+    @Test fun carrierTlsStillAuthenticatesTheServer() {
+        val json = JSONObject(VpnConfigParser.buildXrayJsonConfig(server, tweak))
+        val tls = json.getJSONArray("outbounds").getJSONObject(0)
+            .getJSONObject("streamSettings").getJSONObject("tlsSettings")
+        assertFalse(tls.getBoolean("allowInsecure"))
+        assertEquals("trueid.net", tls.getString("serverName"))
+    }
+
     @Test fun screenshotCatalogPreservesWwwAsADistinctExactHostname() {
         assertEquals(29, CarrierHostCatalog.trueIdScreenshotHosts.size)
         assertEquals(29, CarrierHostCatalog.trueIdScreenshotHosts.distinct().size)

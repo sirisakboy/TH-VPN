@@ -51,7 +51,7 @@ fun ConnectionReportsCard() {
         }
         Text(status)
         OutlinedButton(onClick = { preview = ConnectionReports.preview() }) { Text("ดูข้อมูลก่อนส่งออก") }
-        OutlinedButton(onClick = { export.launch("arena-vpn-reports.json") }) { Text("บันทึกไฟล์ JSON ผ่าน Files") }
+        OutlinedButton(onClick = { try { export.launch("arena-vpn-reports.json") } catch (_: android.content.ActivityNotFoundException) { ConnectionReports.updateStatus("ไม่พบแอป Files ที่รองรับ กรุณาติดตั้งตัวจัดการเอกสารก่อน") } }) { Text("บันทึกไฟล์ JSON ผ่าน Files") }
         Text("เลือกโฟลเดอร์ในเครื่องได้โดยไม่ต้องมีบริการ Google แล้วแนบไฟล์ในแชตเพื่อให้ช่วยวิเคราะห์เอง")
         TextButton(onClick = { ConnectionReports.clear() }) { Text("ลบรายงานในเครื่อง") }
         Button(enabled = !testing, onClick = {

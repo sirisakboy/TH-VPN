@@ -27,11 +27,29 @@ import javax.net.ssl.X509TrustManager
  */
 class SshInjectorEngine(
     private val protectSocket: (Socket) -> Boolean,
-    private val onLog: (String) -> Unit
+    private val onLog: (String) -> Unit,
+    private val verifyHostKey: (String, Int, String, ByteArray) -> Boolean = { _, _, _, _ -> false }
 ) {
     constructor(vpnService: VpnService, onLog: (String) -> Unit) : this(
         protectSocket = { sock -> vpnService.protect(sock) },
-        onLog = onLog
+        onLog = onLog,
+        verifyHostKey = { host, port, algorithm, key ->
+            // Trust on first use, scoped to the real server endpoint, not the carrier SNI.
+            val prefs = vpnService.getSharedPreferences("ssh_known_hosts", android.content.Context.MODE_PRIVATE)
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            val endpoint = android.util.Base64.encodeToString(digest.digest("$host:$port".toByteArray()), android.util.Base64.NO_WRAP)
+            val fingerprint = algorithm + ":" + android.util.Base64.encodeToString(digest.digest(key), android.util.Base64.NO_WRAP)
+            synchronized(SshInjectorEngine::class.java) {
+                val known = prefs.getString(endpoint, null)
+                if (known == null) {
+                    onLog("First-use SSH key pinned; first connection identity needs independent verification")
+                    prefs.edit().putString(endpoint, fingerprint).commit()
+                } else {
+                    if (known != fingerprint) onLog("SSH HOST KEY CHANGED: connection blocked")
+                    known == fingerprint
+                }
+            }
+        }
     )
     @Volatile
     private var sshConnection: Connection? = null
@@ -59,7 +77,7 @@ class SshInjectorEngine(
 
         onLog("Connecting SSH transport to $targetHost:$targetPort...")
         conn.connect(
-            { _, _, _, _ -> true },
+            { host, port, algorithm, key -> verifyHostKey(host, port, algorithm, key) },
             12_000,
             15_000
         )
@@ -168,14 +186,8 @@ class SshInjectorEngine(
         }
 
         private fun upgradeToTlsWithSni(plainSocket: Socket, sniHost: String): SSLSocket {
-            val trustAll = arrayOf<TrustManager>(object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
-                override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
-                override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-            })
-
             val sslContext = SSLContext.getInstance("TLS")
-            sslContext.init(null, trustAll, SecureRandom())
+            sslContext.init(null, null, SecureRandom())
             val sslSocket = sslContext.socketFactory.createSocket(
                 plainSocket,
                 sniHost,
@@ -187,6 +199,7 @@ class SshInjectorEngine(
             if (sniHost.isNotBlank()) {
                 params.serverNames = listOf(SNIHostName(sniHost))
             }
+            params.endpointIdentificationAlgorithm = "HTTPS"
             sslSocket.sslParameters = params
             sslSocket.enabledProtocols = sslSocket.supportedProtocols.filter {
                 it.equals("TLSv1.2", true) || it.equals("TLSv1.3", true)
@@ -215,29 +228,26 @@ class SshInjectorEngine(
         }
 
         private fun consumeHttpUpgradeIfPresent(input: InputStream) {
-            input.mark(4)
-            // Peek first byte: if 'H' ("HTTP/1.1 101..." or "HTTP/1.1 200..."), consume until \r\n\r\n.
-            // If 'S' ("SSH-2.0-..."), we don't want to swallow the SSH banner!
-            // Note: SSLSocket/Socket InputStream may not support mark(), so only read HTTP header if payload used Upgrade/CONNECT.
-            val sb = StringBuilder()
-            val buf = ByteArray(1)
-            var maxBytes = 1024
-            while (maxBytes-- > 0) {
-                val r = input.read(buf)
-                if (r <= 0) break
-                val ch = buf[0].toInt().toChar()
-                sb.append(ch)
-                if (sb.length == 4 && sb.toString() == "SSH-") {
-                    // Server jumped straight to SSH banner; this shouldn't happen on pure WS port 80,
-                    // so only WS/HTTP proxies return HTTP/1.1 101 Switching Protocols\r\n\r\n first.
-                    break
+            // Consume only validated HTTP headers. A direct SSH banner must remain intact.
+            // This routine is called only when an HTTP payload was sent; direct SSH is
+            // rejected here rather than silently losing SSH identification bytes.
+            val header = StringBuilder()
+            while (header.length < 16_384) {
+                val value = input.read()
+                if (value < 0) throw IOException("EOF before injector HTTP response")
+                header.append(value.toChar())
+                if (header.length == 5 && header.toString() != "HTTP/") {
+                    throw IOException("Injector expected HTTP response; select direct SSH for a plain SSH endpoint")
                 }
-                if (sb.endsWith("\r\n\r\n")) {
-                    val statusLine = sb.lineSequence().firstOrNull() ?: "HTTP Response"
-                    onLog("Payload response: $statusLine")
-                    break
+                if (header.endsWith("\r\n\r\n")) {
+                    val status = header.lineSequence().first()
+                    val code = status.split(' ').getOrNull(1)?.toIntOrNull()
+                    if (code != 101 && code != 200) throw IOException("Injector rejected: $status")
+                    onLog("Payload response: $status")
+                    return
                 }
             }
+            throw IOException("Injector HTTP response header too large")
         }
 
         override fun close() {

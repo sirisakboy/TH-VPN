@@ -321,7 +321,7 @@ object VpnConfigParser {
                 server.sni.ifBlank { server.wsHost.ifBlank { server.host } }
             }
             val tlsObj = JSONObject().apply {
-                put("allowInsecure", true) // Required when spoofing SNI to Thai carrier bug host!
+                put("allowInsecure", false) // Never silently disable server authentication for carrier SNI.
                 put("serverName", effectiveSni)
                 put("fingerprint", server.fingerprint.ifBlank { "chrome" })
             }

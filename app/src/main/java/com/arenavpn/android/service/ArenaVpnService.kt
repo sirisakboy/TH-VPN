@@ -163,7 +163,7 @@ class ArenaVpnService : VpnService() {
                     val tweak = candidate.tweak
                     currentCoroutineContext().ensureActive()
                     teardownEnginesOnly()
-                    verifyingRoute = scan
+                    verifyingRoute = true
                     repo.setEngineState(ConnectionState.CONNECTING)
                     repo.selectAttemptServer(server)
                     ConnectionReports.record("route_attempt_started", if (pairing) candidate.reportServer else server)
@@ -175,8 +175,8 @@ class ArenaVpnService : VpnService() {
                     when (server.protocol) {
                         TunnelProtocol.OPENVPN_TCP, TunnelProtocol.OPENVPN_UDP -> {
                             val ready = CompletableDeferred<String>()
-                            startOpenVpnMode(server, tweak, if (scan) ready else null)
-                            if (scan) assignedIp = withTimeoutOrNull(35_000) { ready.await() }
+                            startOpenVpnMode(server, tweak, ready)
+                            assignedIp = withTimeoutOrNull(35_000) { ready.await() }
                                 ?: error("OpenVPN connection timed out")
                         }
                         TunnelProtocol.SSH_DIRECT, TunnelProtocol.SSH_SSL -> startSshInjectorMode(server, tweak)
@@ -186,7 +186,7 @@ class ArenaVpnService : VpnService() {
                 }, verify = { candidate, _, index ->
                     val server = candidate.server
                     currentCoroutineContext().ensureActive()
-                    if (scan) {
+                    run {
                         updateNotification("Testing route ${index + 1}/${candidates.size} • >1 Mbps")
                         val result = speedProbe.measure(server.protocol,
                             getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager)
@@ -212,7 +212,7 @@ class ArenaVpnService : VpnService() {
                     repo.addLog(LogLevel.INFO, "COORDINATOR", "${phase.name} ${index + 1}/$total")
                 })
                 if (winner != null) {
-                    if (scan) {
+                    run {
                         val candidate = winner.route
                         val server = candidate.server
                         verifyingRoute = false

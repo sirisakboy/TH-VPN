@@ -27,18 +27,11 @@ class TunnelSpeedProbe {
         context.ensureActive()
         // HTTPS certificate validation remains enabled; redirects, compression and caching are disabled.
         val url = URL("https://speed.cloudflare.com/__down?bytes=1048576&nonce=${System.nanoTime()}")
-        val openVpn = protocol == null || protocol == TunnelProtocol.OPENVPN_TCP || protocol == TunnelProtocol.OPENVPN_UDP
-        val conn = if (openVpn) {
-            val network = connectivity.allNetworks.firstOrNull {
-                connectivity.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-            } ?: error("No VPN network available for speed verification")
-            network.openConnection(url) as HttpURLConnection
-        } else {
-            val ssh = protocol == TunnelProtocol.SSH_DIRECT || protocol == TunnelProtocol.SSH_SSL
-            val proxy = Proxy(if (ssh) Proxy.Type.SOCKS else Proxy.Type.HTTP,
-                InetSocketAddress("127.0.0.1", if (ssh) ArenaVpnService.LOCAL_SOCKS_PORT else ArenaVpnService.LOCAL_HTTP_PORT))
-            url.openConnection(proxy) as HttpURLConnection
-        }
+        // Verify the Android VPN network, not a loopback proxy which bypasses TUN/DNS.
+        val network = connectivity.allNetworks.firstOrNull {
+            connectivity.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        } ?: error("No VPN network available for end-to-end verification")
+        val conn = network.openConnection(url) as HttpURLConnection
         active = conn
         val started = System.nanoTime()
         try {

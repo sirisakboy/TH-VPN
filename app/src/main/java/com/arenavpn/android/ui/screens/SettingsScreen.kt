@@ -214,10 +214,10 @@ fun SettingsScreen(
 
         SettingsSwitchItem(
             icon = Icons.Default.Refresh,
-            title = "เชื่อมต่อใหม่อัตโนมัติ (Auto-Reconnect)",
-            subtitle = "ต่ออุโมงค์ VPN ใหม่อัตโนมัติเมื่อสลับสัญญาณซิม/Wi-Fi",
-            checked = autoReconnect,
-            onCheckedChange = { VpnRepository.setAutoReconnect(it) }
+            title = "Auto-Reconnect (ยังไม่พร้อมใช้งาน)",
+            subtitle = "ขณะนี้ต้องกดเชื่อมต่อใหม่เองหลังสลับซิม/Wi-Fi",
+            checked = false,
+            onCheckedChange = { VpnRepository.setAutoReconnect(false) }
         )
 
         Spacer(modifier = Modifier.height(10.dp))
